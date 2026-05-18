@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuru — Créer un quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --blue-deep: #042C53;
+    --blue-strong: #185FA5;
+    --blue-mid: #378ADD;
+    --blue-light: #85B7EB;
+    --blue-pale: #E6F1FB;
+    --white: #ffffff;
+    --w80: rgba(255,255,255,0.80);
+    --w50: rgba(255,255,255,0.50);
+    --w20: rgba(255,255,255,0.20);
+    --w12: rgba(255,255,255,0.12);
+    --w06: rgba(255,255,255,0.06);
+    --green: #1D9E75;
+    --green-light: #9FE1CB;
+    --red: #E24B4A;
+    --red-light: #F7C1C1;
+  }
+
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--blue-deep); color: var(--white); }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: rgba(2, 20, 40, 0.7);
+    border-right: 1px solid var(--w12);
+    display: flex; flex-direction: column;
+    padding: 28px 0;
+    backdrop-filter: blur(20px);
+  }
+
+  .sidebar-logo {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--white); letter-spacing: -1px;
+    text-decoration: none;
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--w12);
+    display: block;
+  }
+
+  .sidebar-logo span { color: var(--blue-mid); }
+
+  .sidebar-section {
+    font-size: 10px; font-weight: 400;
+    color: var(--w50); letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 24px 24px 8px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 24px;
+    font-size: 14px; font-weight: 300;
+    color: var(--w80); text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+    cursor: pointer; border: none; background: none; width: 100%; text-align: left;
+  }
+
+  .nav-item:hover { background: var(--w06); color: var(--white); }
+  .nav-item.active { background: var(--w12); color: var(--white); }
+
+  .nav-item svg {
+    width: 16px; height: 16px; flex-shrink: 0;
+    stroke: currentColor; fill: none;
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    border-top: 1px solid var(--w12);
+    padding: 16px 24px 0;
+  }
+
+  .user-chip {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 300; color: var(--w80);
+  }
+
+  .user-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--blue-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 600;
+    color: var(--white);
+  }
+
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: var(--w20); border-radius: 99px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px;
+    background: rgba(4, 44, 83, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--w12);
+  }
+
+  .topbar-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 400;
+    border-radius: 8px; padding: 9px 20px;
+    cursor: pointer; border: none;
+    transition: opacity 0.2s, transform 0.15s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+
+  .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn-white { background: var(--white); color: var(--blue-deep); }
+  .btn-glass { background: var(--w12); color: var(--white); border: 1px solid var(--w20); }
+  .btn-danger { background: rgba(226,75,74,0.15); color: #F09595; border: 1px solid rgba(226,75,74,0.3); }
+  .btn-green { background: rgba(29,158,117,0.15); color: var(--green-light); border: 1px solid rgba(29,158,117,0.3); }
+
+  .content { padding: 32px 40px; display: flex; flex-direction: column; gap: 28px; }
+
+  .panel {
+    background: var(--w06);
+    border: 1px solid var(--w12);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--w12);
+  }
+
+  .panel-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 600; letter-spacing: -0.2px;
+  }
+
+  .panel-body { padding: 24px; }
+
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px; font-weight: 400;
+    color: var(--w50); letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], textarea, select {
+    background: var(--w06);
+    border: 1px solid var(--w20);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 300;
+    color: var(--white);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+  }*
+
+  input[type="text"]::placeholder, textarea::placeholder { color: var(--w50); }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--blue-mid);
+    background: var(--w12);
+  }
+
+  select { cursor: pointer; }
+  select option { background: var(--blue-deep); color: var(--white); }
+
+  textarea { resize: vertical; min-height: 72px; }
+
+  .questions-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .question-card {
+    background: var(--w06);
+    border: 1px solid var(--w12);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--w12);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .q-num {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: var(--blue-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .q-label { flex: 1; font-size: 14px; font-weight: 300; color: var(--w80); }
+  .q-type-badge {
+    font-size: 10px; font-weight: 400; letter-spacing: 0.5px;
+    padding: 3px 8px; border-radius: 99px;
+    text-transform: uppercase;
+  }
+
+  .q-type-badge.qcm { background: rgba(55,138,221,0.2); color: var(--blue-light); }
+  .q-type-badge.tf  { background: rgba(29,158,117,0.2); color: var(--green-light); }
+
+  .q-chevron {
+    width: 14px; height: 14px;
+    stroke: var(--w50); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform 0.25s ease;
+  }
+
+  .q-chevron.open { transform: rotate(180deg); }
+
+  .q-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .q-body.hidden { display: none; }
+
+  .options-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .option-row { display: flex; align-items: center; gap: 10px; }
+
+  .option-correct {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid var(--w20);
+    background: none; cursor: pointer; flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .option-correct.selected {
+    border-color: var(--green);
+    background: rgba(29,158,117,0.25);
+  }
+
+  .option-correct.selected::after {
+    content: '';
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green-light);
+  }
+
+  .option-row input[type="text"] { flex: 1; padding: 9px 12px; font-size: 13px; }
+
+  .option-del {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: none; border: none; cursor: pointer;
+    color: var(--w50); display: flex; align-items: center; justify-content: center;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .option-del:hover { color: #F09595; background: rgba(226,75,74,0.12); }
+  .option-del svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .add-option {
+    font-size: 12px; font-weight: 300; color: var(--w50);
+    background: none; border: 1px dashed var(--w20); border-radius: 8px;
+    padding: 8px 14px; cursor: pointer; text-align: left;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .add-option:hover { color: var(--w80); border-color: var(--w50); }
+
+  .tf-row { display: flex; gap: 10px; }
+
+  .tf-btn {
+    flex: 1; padding: 10px;
+    background: var(--w06); border: 1.5px solid var(--w12);
+    border-radius: 8px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 300;
+    color: var(--w80); transition: all 0.2s;
+  }
+
+  .tf-btn.selected-true  { background: rgba(29,158,117,0.2); border-color: var(--green); color: var(--green-light); }
+  .tf-btn.selected-false { background: rgba(226,75,74,0.15); border-color: var(--red); color: #F09595; }
+  .tf-btn:not(.selected-true):not(.selected-false):hover { background: var(--w12); }
+
+  .add-q-bar {
+    display: flex; gap: 10px; padding: 16px 24px;
+    border-top: 1px solid var(--w12);
+  }
+
+  .quiz-list-preview {
+    border: 1px solid var(--w12);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+
+  .quiz-list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--w12);
+    font-size: 13px; font-weight: 300;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .quiz-list-item:last-child { border-bottom: none; }
+  .quiz-list-item:hover { background: var(--w06); }
+  .quiz-list-item.selected-quiz { background: rgba(55,138,221,0.12); }
+
+  .quiz-list-item svg { width: 14px; height: 14px; stroke: var(--w50); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .quiz-item-name { flex: 1; color: var(--w80); }
+  .quiz-item-count { font-size: 11px; color: var(--w50); }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: var(--white); color: var(--blue-deep);
+    font-size: 13px; font-weight: 400;
+    padding: 11px 20px; border-radius: 99px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    white-space: nowrap; z-index: 999;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .toast svg { width: 14px; height: 14px; stroke: var(--green); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .empty {
+    padding: 40px 24px; text-align: center;
+    color: var(--w50); font-size: 14px; font-weight: 300;
+  }
+
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .content { animation: fadeIn 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <a href="nuru-landing.html" class="sidebar-logo">nuru<span>.</span></a>
+
+    <div class="sidebar-section">Menu</div>
+
+    <button class="nav-item active" onclick="showView('create')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Créer un quiz
+    </button>
+
+    <button class="nav-item" onclick="showView('list')">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>
+      Mes quiz
+    </button>
+
+    <button class="nav-item" onclick="showView('publish')">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      Publier
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="user-avatar">AD</div>
+        <span>Admin</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main" id="mainArea">
+
+    <!-- VUE : CRÉER -->
+    <div id="view-create">
+      <div class="topbar">
+        <span class="topbar-title">Nouveau quiz</span>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-glass" onclick="resetQuiz()">
+            <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+            Réinitialiser
+          </button>
+          <button class="btn btn-white" onclick="saveQuiz()">
+            <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Sauvegarder
+          </button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Informations du quiz</span>
+          </div>
+          <div class="panel-body">
+            <div class="meta-grid">
+              <div class="field full">
+                <label>Titre du quiz</label>
+                <input type="text" id="quizTitle" placeholder="ex : Chapitre 3 — Les cellules">
+              </div>
+              <div class="field full">
+                <label>Description (optionnel)</label>
+                <textarea id="quizDesc" placeholder="Brève description du quiz…"></textarea>
+              </div>
+              <div class="field">
+                <label>Matière</label>
+                <select id="quizSubject">
+                  <option value="">Choisir…</option>
+                  <option>Biologie</option>
+                  <option>Mathématiques</option>
+                  <option>Histoire</option>
+                  <option>Physique</option>
+                  <option>Chimie</option>
+                  <option>Informatique</option>
+                  <option>Autre</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Durée (minutes)</label>
+                <input type="text" id="quizDuration" placeholder="ex : 20">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Questions <span id="qCount" style="color:var(--w50);font-weight:300">(0)</span></span>
+          </div>
+
+          <div class="panel-body" style="padding-bottom:0">
+            <!-- FIX #1 : l'état vide est géré via JS pur, plus de nœud DOM réutilisé -->
+            <div class="questions-list" id="questionsList"></div>
+          </div>
+
+          <div class="add-q-bar">
+            <button class="btn btn-glass" onclick="addQuestion('qcm')" style="flex:1">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              + QCM
+            </button>
+            <button class="btn btn-glass" onclick="addQuestion('tf')" style="flex:1">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              + Vrai / Faux
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VUE : MES QUIZ -->
+    <div id="view-list" style="display:none">
+      <div class="topbar">
+        <span class="topbar-title">Mes quiz</span>
+      </div>
+      <div class="content">
+        <div class="panel">
+          <div class="panel-body" id="savedList">
+            <div class="empty">Aucun quiz sauvegardé.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VUE : PUBLIER -->
+    <div id="view-publish" style="display:none">
+      <div class="topbar">
+        <span class="topbar-title">Publier un quiz</span>
+      </div>
+      <div class="content">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Choisir un quiz à publier</span></div>
+          <div class="panel-body">
+            <div class="quiz-list-preview" id="publishQuizList">
+              <div class="empty">Aucun quiz disponible.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="publishPanel" style="display:none">
+          <div class="panel-header"><span class="panel-title">Rendre visible aux utilisateurs</span></div>
+          <div class="panel-body">
+            <p style="font-size:14px;font-weight:300;color:var(--w80);margin-bottom:20px">
+              Le quiz sélectionné apparaîtra dans la liste des quiz disponibles pour tous les utilisateurs connectés.
+            </p>
+            <div style="display:flex;gap:12px;align-items:center">
+              <div id="selectedQuizName" style="flex:1;font-size:15px;font-weight:400;color:var(--white)"></div>
+              <button class="btn btn-green" onclick="publishQuiz()">
+                <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Publier
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+/* STATE */
+let questions = [];
+let savedQuizzes = JSON.parse(localStorage.getItem('nuru_quizzes') || '[]');
+let selectedPublishId = null;
+
+/* NAVIGATION */
+function showView(v) {
+  ['create','list','publish'].forEach(id => {
+    document.getElementById('view-'+id).style.display = id === v ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach((el,i) => {
+    el.classList.toggle('active', ['create','list','publish'][i] === v);
+  });
+  if (v === 'list')    renderSavedList();
+  if (v === 'publish') renderPublishList();
+}
+
+/* ADD QUESTION */
+function addQuestion(type) {
+  const q = { id: Date.now(), type, text: '', options: type === 'qcm' ? ['','','',''] : [], correct: null, open: true };
+  questions.push(q);
+  renderQuestions();
+}
+
+/* RENDER QUESTIONS
+   FIX #1 : on ne recycle plus le nœud #emptyState du HTML.
+   L'état vide est injecté dynamiquement, comme les cartes. */
+function renderQuestions() {
+  const list = document.getElementById('questionsList');
+  document.getElementById('qCount').textContent = '(' + questions.length + ')';
+
+  if (!questions.length) {
+    list.innerHTML = '<div class="empty">Aucune question — ajoutez-en ci-dessous.</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  questions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = 'qcard-' + q.id;
+
+    const shortText = q.text ? (q.text.length > 50 ? q.text.slice(0,50)+'…' : q.text) : 'Nouvelle question';
+
+    card.innerHTML = `
+      <div class="q-header" onclick="toggleQ(${q.id})">
+        <div class="q-num">${idx+1}</div>
+        <div class="q-label">${shortText}</div>
+        <span class="q-type-badge ${q.type}">${q.type === 'qcm' ? 'QCM' : 'Vrai / Faux'}</span>
+        <button class="option-del" onclick="event.stopPropagation();removeQuestion(${q.id})" style="margin-right:4px">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+        <svg class="q-chevron ${q.open ? 'open' : ''}" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="q-body ${q.open ? '' : 'hidden'}" id="qbody-${q.id}">
+        <div class="field">
+          <label>Énoncé</label>
+          <textarea placeholder="Écrivez votre question…" oninput="updateQText(${q.id}, this.value)">${escHtml(q.text)}</textarea>
+        </div>
+        ${q.type === 'qcm' ? renderQCM(q) : renderTF(q)}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+/* FIX #5 : escape HTML pour éviter les injections dans les valeurs des champs */
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderQCM(q) {
+  const opts = q.options.map((o, i) => `
+    <div class="option-row">
+      <button class="option-correct ${q.correct === i ? 'selected' : ''}" onclick="setCorrect(${q.id}, ${i})" title="Marquer comme bonne réponse"></button>
+      <input type="text" placeholder="Option ${i+1}" value="${escHtml(o)}" oninput="updateOption(${q.id}, ${i}, this.value)">
+      <button class="option-del" onclick="removeOption(${q.id}, ${i})">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  `).join('');
+  return `
+    <div>
+      <label style="margin-bottom:8px;display:block">Options <span style="color:var(--w50);font-size:10px">(cliquez le cercle pour marquer la bonne réponse)</span></label>
+      <div class="options-list" id="opts-${q.id}">${opts}</div>
+      <button class="add-option" style="margin-top:8px;width:100%" onclick="addOption(${q.id})">+ Ajouter une option</button>
+    </div>
+  `;
+}
+
+function renderTF(q) {
+  return `
+    <div>
+      <label style="margin-bottom:8px;display:block">Bonne réponse</label>
+      <div class="tf-row">
+        <button class="tf-btn ${q.correct === true ? 'selected-true' : ''}" onclick="setTF(${q.id}, true)">✓ Vrai</button>
+        <button class="tf-btn ${q.correct === false ? 'selected-false' : ''}" onclick="setTF(${q.id}, false)">✗ Faux</button>
+      </div>
+    </div>
+  `;
+}
+
+/* QUESTION ACTIONS */
+function toggleQ(id) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q.open = !q.open; renderQuestions(); }
+}
+
+function removeQuestion(id) {
+  questions = questions.filter(q => q.id !== id);
+  renderQuestions();
+}
+
+function updateQText(id, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) q.text = val;
+  /* Met à jour seulement le label sans re-render complet pour ne pas perdre le focus */
+  const card = document.getElementById('qcard-' + id);
+  if (card) {
+    const label = card.querySelector('.q-label');
+    if (label) label.textContent = val ? (val.length > 50 ? val.slice(0,50)+'…' : val) : 'Nouvelle question';
+  }
+}
+
+function updateOption(id, idx, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) q.options[idx] = val;
+}
+
+function setCorrect(id, idx) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q.correct = idx; renderQuestions(); }
+}
+
+function removeOption(id, idx) {
+  const q = questions.find(q => q.id === id);
+  if (!q || q.options.length <= 2) return;
+  q.options.splice(idx, 1);
+  /* FIX #3 : ajuste l'index correct si nécessaire */
+  if (q.correct === idx) q.correct = null;
+  else if (q.correct > idx) q.correct--;
+  renderQuestions();
+}
+
+function addOption(id) {
+  const q = questions.find(q => q.id === id);
+  if (q && q.options.length < 6) { q.options.push(''); renderQuestions(); }
+}
+
+function setTF(id, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q.correct = val; renderQuestions(); }
+}
+
+/* SAVE */
+function saveQuiz() {
+  const title = document.getElementById('quizTitle').value.trim();
+  if (!title) { showToast('⚠ Ajoutez un titre au quiz', true); return; }
+  if (!questions.length) { showToast('⚠ Ajoutez au moins une question', true); return; }
+
+  const quiz = {
+    id: Date.now(),
+    title,
+    desc: document.getElementById('quizDesc').value.trim(),
+    subject: document.getElementById('quizSubject').value,
+    duration: document.getElementById('quizDuration').value,
+    questions: JSON.parse(JSON.stringify(questions)),
+    published: false,
+    createdAt: new Date().toLocaleDateString('fr-FR')
+  };
+
+  savedQuizzes.push(quiz);
+  localStorage.setItem('nuru_quizzes', JSON.stringify(savedQuizzes));
+  showToast('Quiz sauvegardé !');
+  resetQuiz();
+}
+
+function resetQuiz() {
+  questions = [];
+  document.getElementById('quizTitle').value = '';
+  document.getElementById('quizDesc').value = '';
+  document.getElementById('quizSubject').value = '';
+  document.getElementById('quizDuration').value = '';
+  renderQuestions(); /* FIX #1 : renderQuestions gère maintenant l'état vide sans crash */
+}
+
+/* SAVED LIST */
+function renderSavedList() {
+  savedQuizzes = JSON.parse(localStorage.getItem('nuru_quizzes') || '[]');
+  const el = document.getElementById('savedList');
+  if (!savedQuizzes.length) { el.innerHTML = '<div class="empty">Aucun quiz sauvegardé.</div>'; return; }
+
+  el.innerHTML = savedQuizzes.map(q => `
+    <div class="quiz-list-item">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span class="quiz-item-name">${escHtml(q.title)}</span>
+      <span class="quiz-item-count">${q.questions.length} question${q.questions.length > 1 ? 's' : ''}</span>
+      <span style="font-size:11px;color:var(--w50);margin-left:8px">${q.createdAt}</span>
+      ${q.published ? '<span style="font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(29,158,117,0.2);color:var(--green-light)">Publié</span>' : ''}
+      <button class="btn btn-danger" style="padding:6px 12px;font-size:12px" onclick="deleteQuiz(${q.id})">Supprimer</button>
+    </div>
+  `).join('');
+}
+
+function deleteQuiz(id) {
+  savedQuizzes = savedQuizzes.filter(q => q.id !== id);
+  localStorage.setItem('nuru_quizzes', JSON.stringify(savedQuizzes));
+  /* FIX #6 : masque le panneau de publication si le quiz sélectionné est supprimé */
+  if (selectedPublishId === id) {
+    selectedPublishId = null;
+    document.getElementById('publishPanel').style.display = 'none';
+  }
+  renderSavedList();
+  showToast('Quiz supprimé');
+}
+
+/* PUBLISH */
+function renderPublishList() {
+  savedQuizzes = JSON.parse(localStorage.getItem('nuru_quizzes') || '[]');
+  const el = document.getElementById('publishQuizList');
+  if (!savedQuizzes.length) { el.innerHTML = '<div class="empty">Aucun quiz disponible.</div>'; return; }
+
+  /* FIX #5 : plus de titre en attribut onclick inline — on utilise data-id */
+  el.innerHTML = savedQuizzes.map(q => `
+    <div class="quiz-list-item ${selectedPublishId === q.id ? 'selected-quiz' : ''}" data-id="${q.id}" onclick="selectPublish(${q.id})">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span class="quiz-item-name">${escHtml(q.title)}</span>
+      <span class="quiz-item-count">${q.questions.length} question${q.questions.length > 1 ? 's' : ''}</span>
+      ${q.published ? '<span style="font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(29,158,117,0.2);color:var(--green-light)">Déjà publié</span>' : ''}
+    </div>
+  `).join('');
+}
+
+/* FIX #5 : selectPublish récupère le titre depuis savedQuizzes, pas depuis un attribut onclick */
+function selectPublish(id) {
+  selectedPublishId = id;
+  const q = savedQuizzes.find(q => q.id === id);
+  if (!q) return;
+  document.getElementById('publishPanel').style.display = '';
+  document.getElementById('selectedQuizName').textContent = '« ' + q.title + ' »';
+  renderPublishList();
+}
+
+/* FIX #4 : publishQuiz relit savedQuizzes depuis localStorage pour éviter les données périmées */
+function publishQuiz() {
+  if (!selectedPublishId) return;
+  savedQuizzes = JSON.parse(localStorage.getItem('nuru_quizzes') || '[]');
+  const q = savedQuizzes.find(q => q.id === selectedPublishId);
+  if (!q) return;
+  q.published = true;
+  localStorage.setItem('nuru_quizzes', JSON.stringify(savedQuizzes));
+  showToast('Quiz publié — visible par les utilisateurs !');
+  renderPublishList();
+}
+
+/* TOAST */
+function showToast(msg, warn = false) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.style.background = warn ? '#F09595' : 'var(--white)';
+  t.style.color = warn ? '#4A1B0C' : 'var(--blue-deep)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* Init */
+renderQuestions();
+</script>
+</body>
+</html>
